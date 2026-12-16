@@ -1,0 +1,6 @@
+{
+  "name": "KONAK QC App — M/S Ankura Homes",
+  "description": "Construction quality control workspace for M/S Ankura Homes (Phase 1 · 64 Villas, Sangareddy): checkings, checklists, rectifications, inward materials, concrete pour cards, TBT talks, and cube tests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

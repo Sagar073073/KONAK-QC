@@ -1,0 +1,345 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function workspaceExists(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isSignedIn()
+        && workspaceExists(workspaceId)
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+    }
+
+    function hasWorkspaceAccess(workspaceId) {
+      return isWorkspaceOwner(workspaceId) || isWorkspaceMember(workspaceId);
+    }
+
+    // Validation Blueprints
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['ownerId', 'projectName', 'seeded', 'monthlyAbstract', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'projectName', 'seeded', 'monthlyAbstract', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 120
+        && data.seeded is bool
+        && data.monthlyAbstract is list
+        && data.monthlyAbstract.size() == 12
+        && data.monthlyAbstract[0] is number && data.monthlyAbstract[0] >= 0
+        && data.monthlyAbstract[1] is number && data.monthlyAbstract[1] >= 0
+        && data.monthlyAbstract[2] is number && data.monthlyAbstract[2] >= 0
+        && data.monthlyAbstract[3] is number && data.monthlyAbstract[3] >= 0
+        && data.monthlyAbstract[4] is number && data.monthlyAbstract[4] >= 0
+        && data.monthlyAbstract[5] is number && data.monthlyAbstract[5] >= 0
+        && data.monthlyAbstract[6] is number && data.monthlyAbstract[6] >= 0
+        && data.monthlyAbstract[7] is number && data.monthlyAbstract[7] >= 0
+        && data.monthlyAbstract[8] is number && data.monthlyAbstract[8] >= 0
+        && data.monthlyAbstract[9] is number && data.monthlyAbstract[9] >= 0
+        && data.monthlyAbstract[10] is number && data.monthlyAbstract[10] >= 0
+        && data.monthlyAbstract[11] is number && data.monthlyAbstract[11] >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'addedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['engineer', 'manager']
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPourCard(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'authorId', 'pcNo', 'date', 'villa', 'structure', 'type', 'grade', 'qty', 'contractor', 'remarks', 'verified', 'verifies', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'authorId', 'pcNo', 'date', 'villa', 'structure', 'type', 'grade', 'qty', 'contractor', 'remarks', 'verified', 'verifies', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isValidId(data.authorId)
+        && data.pcNo is number && data.pcNo >= 1 && data.pcNo <= 100000
+        && isValidDateStr(data.date)
+        && data.villa is string && data.villa.size() >= 1 && data.villa.size() <= 40
+        && data.structure is string && data.structure.size() >= 1 && data.structure.size() <= 120
+        && data.type in ['RCC', 'PCC']
+        && data.grade in ['M-10', 'M-20', 'M-20 SC', 'M-25', 'M-25 WPC']
+        && data.qty is number && data.qty > 0 && data.qty <= 10000
+        && data.contractor is string && data.contractor.size() >= 1 && data.contractor.size() <= 60
+        && data.remarks is string && data.remarks.size() <= 300
+        && data.verified is bool
+        && data.verifies is number && data.verifies >= 0 && data.verifies <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQcEntry(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'authorId', 'date', 'villa', 'stage', 'trade', 'contractor', 'desc', 'checkings', 'clRaised', 'clDone', 'rectRaised', 'rectDone', 'snagsRaised', 'snagsClosed', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'authorId', 'date', 'villa', 'stage', 'trade', 'contractor', 'desc', 'checkings', 'clRaised', 'clDone', 'rectRaised', 'rectDone', 'snagsRaised', 'snagsClosed', 'createdAt'])
+        && data.workspaceId == workspaceId
+        && isValidId(data.authorId)
+        && isValidDateStr(data.date)
+        && data.villa is string && data.villa.size() >= 1 && data.villa.size() <= 10
+        && data.stage is string && data.stage.size() >= 1 && data.stage.size() <= 60
+        && data.trade is string && data.trade.size() >= 1 && data.trade.size() <= 60
+        && data.contractor is string && data.contractor.size() >= 1 && data.contractor.size() <= 60
+        && data.desc is string && data.desc.size() >= 1 && data.desc.size() <= 200
+        && data.checkings is number && data.checkings >= 0 && data.checkings <= 10000
+        && data.clRaised is number && data.clRaised >= 0 && data.clRaised <= 10000
+        && data.clDone is number && data.clDone >= 0 && data.clDone <= 10000
+        && data.rectRaised is number && data.rectRaised >= 0 && data.rectRaised <= 10000
+        && data.rectDone is number && data.rectDone >= 0 && data.rectDone <= 10000
+        && data.snagsRaised is number && data.snagsRaised >= 0 && data.snagsRaised <= 10000
+        && data.snagsClosed is number && data.snagsClosed >= 0 && data.snagsClosed <= 10000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNcr(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'authorId', 'date', 'villa', 'type', 'status', 'debit', 'contractor', 'desc', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'authorId', 'date', 'villa', 'type', 'status', 'debit', 'contractor', 'desc', 'createdAt', 'updatedAt'])
+        && data.workspaceId == workspaceId
+        && isValidId(data.authorId)
+        && isValidDateStr(data.date)
+        && data.villa is string && data.villa.size() >= 1 && data.villa.size() <= 40
+        && data.type in ['Snag', 'NCR', 'Debit Note']
+        && data.status in ['Open', 'Rectified', 'Closed']
+        && data.debit is number && data.debit >= 0 && data.debit <= 100000000
+        && data.contractor is string && data.contractor.size() >= 1 && data.contractor.size() <= 60
+        && data.desc is string && data.desc.size() >= 1 && data.desc.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'authorId', 'date', 'challan', 'folder', 'qty', 'desc', 'supplier', 'result', 'note', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'authorId', 'date', 'challan', 'folder', 'qty', 'desc', 'supplier', 'result', 'note', 'createdAt'])
+        && data.workspaceId == workspaceId
+        && isValidId(data.authorId)
+        && isValidDateStr(data.date)
+        && data.challan is string && data.challan.size() >= 1 && data.challan.size() <= 60
+        && data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 60
+        && data.qty is string && data.qty.size() >= 1 && data.qty.size() <= 50
+        && data.desc is string && data.desc.size() >= 1 && data.desc.size() <= 120
+        && data.supplier is string && data.supplier.size() >= 1 && data.supplier.size() <= 80
+        && data.result in ['PASS', 'FAIL']
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTbt(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'authorId', 'date', 'location', 'topic', 'conductor', 'agency', 'count', 'notes', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'authorId', 'date', 'location', 'topic', 'conductor', 'agency', 'count', 'notes', 'createdAt'])
+        && data.workspaceId == workspaceId
+        && isValidId(data.authorId)
+        && isValidDateStr(data.date)
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 80
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120
+        && data.conductor is string && data.conductor.size() >= 1 && data.conductor.size() <= 60
+        && data.agency is string && data.agency.size() >= 1 && data.agency.size() <= 60
+        && data.count is number && data.count >= 1 && data.count <= 5000
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCube(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'authorId', 'date', 'villa', 'grade', 'd7', 'd28', 'curing', 'result', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'authorId', 'date', 'villa', 'grade', 'd7', 'd28', 'curing', 'result', 'createdAt'])
+        && data.workspaceId == workspaceId
+        && isValidId(data.authorId)
+        && isValidDateStr(data.date)
+        && data.villa is string && data.villa.size() >= 1 && data.villa.size() <= 60
+        && data.grade in ['M-20', 'M-25', 'M-25 WPC', 'M-30']
+        && data.d7 is string && data.d7.size() <= 16
+        && data.d28 is string && data.d28.size() <= 16
+        && data.curing in ['In Curing Tank', '7-Day Tested', '28-Day Completed']
+        && data.result in ['PASS', 'PENDING', 'FAIL']
+        && data.createdAt is timestamp;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn()
+        && isValidId(workspaceId)
+        && (
+          workspaceId == request.auth.uid
+          || (resource != null && existing().ownerId == request.auth.uid)
+          || isWorkspaceMember(workspaceId)
+        );
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(workspaceId)
+        && workspaceId == request.auth.uid
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().ownerId == request.auth.uid || isWorkspaceMember(workspaceId))
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['monthlyAbstract', 'updatedAt'])
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt']) && existing().seeded == false && incoming().seeded == true)
+        );
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(memberId) && (memberId == request.auth.uid || isWorkspaceOwner(workspaceId));
+        allow list: if isSignedIn() && isWorkspaceOwner(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isValidMember(incoming())
+          && isWorkspaceOwner(workspaceId)
+          && incoming().uid == memberId
+          && incoming().addedBy == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(memberId) && isWorkspaceOwner(workspaceId);
+      }
+
+      match /pourCards/{cardId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(cardId) && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn() && existing().workspaceId == workspaceId && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(cardId)
+          && isValidPourCard(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(cardId)
+          && isValidPourCard(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['pcNo', 'date', 'villa', 'structure', 'type', 'grade', 'qty', 'contractor', 'remarks', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['verified', 'verifies', 'updatedAt'])
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(cardId) && hasWorkspaceAccess(workspaceId);
+      }
+
+      match /qcEntries/{entryId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(entryId) && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn() && existing().workspaceId == workspaceId && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(entryId)
+          && isValidQcEntry(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(entryId) && hasWorkspaceAccess(workspaceId);
+      }
+
+      match /ncrs/{ncrId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(ncrId) && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn() && existing().workspaceId == workspaceId && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(ncrId)
+          && isValidNcr(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(ncrId)
+          && isValidNcr(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'Closed'
+          && (
+            (existing().status == 'Open' && incoming().status == 'Rectified' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            || (existing().status == 'Rectified' && incoming().status == 'Closed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            || (existing().status == 'Open' && incoming().status == 'Open' && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'villa', 'type', 'debit', 'contractor', 'desc', 'updatedAt']))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(ncrId) && hasWorkspaceAccess(workspaceId);
+      }
+
+      match /materials/{matId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(matId) && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn() && existing().workspaceId == workspaceId && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(matId)
+          && isValidMaterial(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(matId) && hasWorkspaceAccess(workspaceId);
+      }
+
+      match /tbts/{tbtId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(tbtId) && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn() && existing().workspaceId == workspaceId && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(tbtId)
+          && isValidTbt(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(tbtId) && hasWorkspaceAccess(workspaceId);
+      }
+
+      match /cubes/{cubeId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(cubeId) && hasWorkspaceAccess(workspaceId);
+        allow list: if isSignedIn() && existing().workspaceId == workspaceId && hasWorkspaceAccess(workspaceId);
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(cubeId)
+          && isValidCube(incoming(), workspaceId)
+          && hasWorkspaceAccess(workspaceId)
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(cubeId) && hasWorkspaceAccess(workspaceId);
+      }
+    }
+  }
+}

@@ -1,0 +1,455 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "KONAK QC project workspace storing 2026 monthly concrete abstracts and initialization metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the workspace owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Project display title.",
+          "maxLength": 120
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether the 2026 baseline pour cards have been seeded."
+        },
+        "monthlyAbstract": {
+          "type": "array",
+          "description": "12-element array of baseline concrete volumes (Cum) for Jan through Dec 2026."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "projectName", "seeded", "monthlyAbstract", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Team engineer granted read/write access to a KONAK QC workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the team member.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Engineer display name.",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["engineer", "manager"],
+          "description": "Workspace role."
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "Owner UID who granted access.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        }
+      },
+      "required": ["uid", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "PourCard": {
+      "title": "PourCard",
+      "description": "Concrete pour card log for a villa or structure.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pcNo": {
+          "type": "number"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "villa": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "structure": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["RCC", "PCC"]
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["M-10", "M-20", "M-20 SC", "M-25", "M-25 WPC"]
+        },
+        "qty": {
+          "type": "number"
+        },
+        "contractor": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "verifies": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "authorId", "pcNo", "date", "villa", "structure", "type", "grade", "qty", "contractor", "remarks", "verified", "verifies", "createdAt", "updatedAt"]
+    },
+    "QcEntry": {
+      "title": "QcEntry",
+      "description": "Site checking, checklist, rectification, and snag count log per villa inspection.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "villa": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "stage": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "trade": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "contractor": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "checkings": {
+          "type": "number"
+        },
+        "clRaised": {
+          "type": "number"
+        },
+        "clDone": {
+          "type": "number"
+        },
+        "rectRaised": {
+          "type": "number"
+        },
+        "rectDone": {
+          "type": "number"
+        },
+        "snagsRaised": {
+          "type": "number"
+        },
+        "snagsClosed": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "authorId", "date", "villa", "stage", "trade", "contractor", "desc", "checkings", "clRaised", "clDone", "rectRaised", "rectDone", "snagsRaised", "snagsClosed", "createdAt"]
+    },
+    "NcrItem": {
+      "title": "NcrItem",
+      "description": "Raised snag, non-conformance report, or contractor debit note.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "villa": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Snag", "NCR", "Debit Note"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "Rectified", "Closed"]
+        },
+        "debit": {
+          "type": "number"
+        },
+        "contractor": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "authorId", "date", "villa", "type", "status", "debit", "contractor", "desc", "createdAt", "updatedAt"]
+    },
+    "MaterialLot": {
+      "title": "MaterialLot",
+      "description": "Inward material delivery challan and IS-specification QC test log.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "challan": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "folder": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "qty": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "supplier": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "result": {
+          "type": "string",
+          "enum": ["PASS", "FAIL"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "authorId", "date", "challan", "folder", "qty", "desc", "supplier", "result", "note", "createdAt"]
+    },
+    "TbtMeeting": {
+      "title": "TbtMeeting",
+      "description": "Daily Toolbox Talk safety and quality briefing log.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "conductor": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "agency": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "count": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "authorId", "date", "location", "topic", "conductor", "agency", "count", "notes", "createdAt"]
+    },
+    "CubeTest": {
+      "title": "CubeTest",
+      "description": "IS 456 concrete cube compressive strength test register.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "villa": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["M-20", "M-25", "M-25 WPC", "M-30"]
+        },
+        "d7": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "d28": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "curing": {
+          "type": "string",
+          "enum": ["In Curing Tank", "7-Day Tested", "28-Day Completed"]
+        },
+        "result": {
+          "type": "string",
+          "enum": ["PASS", "PENDING", "FAIL"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "authorId", "date", "villa", "grade", "d7", "d28", "curing", "result", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Project workspace root holding monthly concrete abstracts and initialization flag."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authorized team engineers for a workspace."
+    },
+    "/workspaces/{workspaceId}/pourCards/{cardId}": {
+      "schema": { "$ref": "#/entities/PourCard" },
+      "description": "Concrete pour card logs."
+    },
+    "/workspaces/{workspaceId}/qcEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/QcEntry" },
+      "description": "Site checkings and checklists register."
+    },
+    "/workspaces/{workspaceId}/ncrs/{ncrId}": {
+      "schema": { "$ref": "#/entities/NcrItem" },
+      "description": "Raised snags, NCRs, and debit notes."
+    },
+    "/workspaces/{workspaceId}/materials/{matId}": {
+      "schema": { "$ref": "#/entities/MaterialLot" },
+      "description": "Inward material received and IS test logs."
+    },
+    "/workspaces/{workspaceId}/tbts/{tbtId}": {
+      "schema": { "$ref": "#/entities/TbtMeeting" },
+      "description": "Daily Toolbox Talk briefings."
+    },
+    "/workspaces/{workspaceId}/cubes/{cubeId}": {
+      "schema": { "$ref": "#/entities/CubeTest" },
+      "description": "IS 456 concrete cube compressive strength records."
+    }
+  }
+}
